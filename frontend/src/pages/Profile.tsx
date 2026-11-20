@@ -1,0 +1,61 @@
+import { useState } from "react";
+import { ArrowRight, Check } from "lucide-react";
+import type { ChangeEvent, FormEvent } from "react";
+import { errorMessage, request } from "../api";
+import { useAuthenticatedUser } from "../auth";
+import { Avatar } from "../components";
+import type { User } from "../types";
+
+interface ProfileForm {
+  name: string;
+  department: string;
+  year: string;
+}
+
+export default function Profile() {
+  const { user, setUser } = useAuthenticatedUser();
+  const [form, setForm] = useState<ProfileForm>({ name: user.name, department: user.department, year: user.year });
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const update = (key: keyof ProfileForm) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [key]: event.target.value });
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setMessage("");
+    setError("");
+    setSaving(true);
+    try {
+      const { user: updated } = await request<{ user: User }>("/users/me", { method: "PATCH", body: JSON.stringify(form) });
+      setUser(updated);
+      setMessage("Your profile has been updated.");
+    } catch (err: unknown) {
+      setError(errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const currentUser = user;
+  return (
+    <div className="content-page">
+      <div className="page-title"><div className="section-kicker">YOUR ACCOUNT</div><h1>My profile</h1><p>Manage your personal information and campus details.</p></div>
+      <section className="profile-card">
+        <div className="profile-cover"><div className="profile-avatar"><Avatar name={currentUser.name} /></div></div>
+        <div className="profile-identity"><div><h2>{currentUser.name}</h2><p>{currentUser.email}</p></div><span className="role-pill">{currentUser.role === "admin" ? "Administrator" : "Student"}</span></div>
+        <form className="profile-form" onSubmit={submit}>
+          <div className="form-section-label">PERSONAL DETAILS</div>
+          {message && <div className="notice notice-success"><Check size={16} />{message}</div>}
+          {error && <div className="notice notice-error">{error}</div>}
+          <div className="form-grid">
+            <label className="field"><span>Full name</span><input value={form.name} onChange={update("name")} required maxLength={80} /></label>
+            <label className="field"><span>Email address</span><input value={currentUser.email} disabled /></label>
+            <label className="field"><span>Department / course</span><input value={form.department} onChange={update("department")} maxLength={80} /></label>
+            <label className="field"><span>Year of study</span><select value={form.year} onChange={update("year")}><option>First year</option><option>Second year</option><option>Third year</option><option>Fourth year</option><option>Postgraduate</option><option>Staff</option></select></label>
+          </div>
+          <button className="button button-primary save-btn" disabled={saving}>{saving ? "Saving…" : "Save changes"} <ArrowRight size={16} /></button>
+        </form>
+      </section>
+    </div>
+  );
+}
