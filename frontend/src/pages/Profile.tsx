@@ -42,7 +42,7 @@ export default function Profile() {
       <div className="page-title"><div className="section-kicker">YOUR ACCOUNT</div><h1>My profile</h1><p>Manage your personal information and campus details.</p></div>
       <section className="profile-card">
         <div className="profile-cover"><div className="profile-avatar"><Avatar name={currentUser.name} /></div></div>
-        <div className="profile-identity"><div><h2>{currentUser.name}</h2><p>{currentUser.email}</p></div><span className="role-pill">{currentUser.role === "admin" ? "Administrator" : "Student"}</span></div>
+        <div className="profile-identity"><div><h2>{currentUser.name}</h2><p>{currentUser.email}</p></div><span className="role-pill">{currentUser.role === "admin" ? "Administrator" : currentUser.role === "faculty" ? "Faculty" : "Student"}</span></div>
         <form className="profile-form" onSubmit={submit}>
           <div className="form-section-label">PERSONAL DETAILS</div>
           {message && <div className="notice notice-success"><Check size={16} />{message}</div>}

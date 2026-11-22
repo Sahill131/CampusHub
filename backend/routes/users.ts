@@ -14,11 +14,17 @@ router.patch("/me", requireAuth, async (req, res, next) => {
   try {
     const { name, department, year } = req.body as ProfileUpdateBody;
     if (name !== undefined) {
-      if (typeof name !== "string" || !name.trim()) return res.status(400).json({ message: "Name cannot be empty." });
+      if (typeof name !== "string" || !name.trim()) {
+        res.status(400).json({ message: "Name cannot be empty." });
+        return;
+      }
       req.user.name = name.trim();
     }
     if (department !== undefined) {
-      if (typeof department !== "string") return res.status(400).json({ message: "Department must be text." });
+      if (typeof department !== "string") {
+        res.status(400).json({ message: "Department must be text." });
+        return;
+      }
       req.user.department = department.trim();
     }
     if (year !== undefined) req.user.year = year;

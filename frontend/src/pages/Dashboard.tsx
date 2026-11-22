@@ -15,7 +15,7 @@ import {
 import { Link } from "react-router-dom";
 import { errorMessage, request } from "../api";
 import { useAuthenticatedUser } from "../auth";
-import type { Announcement, AnnouncementFeed } from "../types";
+import type { Announcement, AnnouncementFeed, AssignmentItem, AttendanceItem, CampusNotification, EventItem, ResourceItem } from "../types";
 import "./Dashboard.css";
 
 type AnnouncementFilter = "All" | Announcement["category"] | "Saved" | "Unread";
@@ -96,6 +96,7 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [shareMessage, setShareMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [campusData, setCampusData] = useState<{ events: EventItem[]; assignments: AssignmentItem[]; resources: ResourceItem[]; attendance: AttendanceItem[]; notifications: CampusNotification[] } | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -109,6 +110,24 @@ export default function Dashboard() {
       })
       .catch((error: unknown) => setError(errorMessage(error)))
       .finally(() => setLoading(false));
+
+    Promise.all([
+      request<{ events: EventItem[] }>("/campus/events"),
+      request<{ assignments: AssignmentItem[] }>("/campus/assignments"),
+      request<{ resources: ResourceItem[] }>("/campus/resources"),
+      request<{ sessions: AttendanceItem[] }>("/campus/attendance"),
+      request<{ notifications: CampusNotification[] }>("/campus/notifications")
+    ])
+      .then(([eventData, assignmentData, resourceData, attendanceData, notificationData]) => {
+        setCampusData({
+          events: eventData.events.filter((item) => Date.parse(item.startsAt) >= Date.now()),
+          assignments: assignmentData.assignments,
+          resources: resourceData.resources,
+          attendance: attendanceData.sessions,
+          notifications: notificationData.notifications
+        });
+      })
+      .catch((error: unknown) => setError(errorMessage(error)))
   }, []);
 
   const toggleSaved = async (item: Announcement) => {
@@ -226,6 +245,14 @@ export default function Dashboard() {
           <span className="pulse-copy"><strong>{savedAnnouncements.length}</strong><span>Saved for later</span></span>
           <ArrowRight size={15} className="pulse-arrow" />
         </button>
+      </section>
+
+      <section className="student-campus-overview" aria-label="Campus tools overview">
+        <Link to="/campus?tab=events"><span className="section-kicker">NEXT EVENT</span><strong>{campusData?.events[0]?.title || "Explore campus events"}</strong><small>{campusData?.events[0] ? new Date(campusData.events[0].startsAt).toLocaleDateString(undefined, { dateStyle: "medium" }) : "See what’s coming up"}</small></Link>
+        <Link to="/campus?tab=assignments"><span className="section-kicker">COURSEWORK</span><strong>{campusData?.assignments.length ?? "—"} assignments</strong><small>{campusData?.assignments[0] ? `Next due ${new Date(campusData.assignments[0].dueAt).toLocaleDateString()}` : "Check your course work"}</small></Link>
+        <Link to="/campus?tab=attendance"><span className="section-kicker">ATTENDANCE</span><strong>{campusData?.attendance.filter((item) => item.status).length ?? "—"} records</strong><small>Review your attendance</small></Link>
+        <Link to="/campus?tab=resources"><span className="section-kicker">LEARNING RESOURCES</span><strong>{campusData?.resources.length ?? "—"} shared resources</strong><small>Open notes and course links</small></Link>
+        <Link to="/campus?tab=notifications"><span className="section-kicker">NOTIFICATIONS</span><strong>{campusData?.notifications.filter((item) => !item.read).length ?? "—"} unread updates</strong><small>View all campus notifications</small></Link>
       </section>
 
       <section className="section-heading">

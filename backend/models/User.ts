@@ -6,9 +6,10 @@ export interface UserDocument extends mongoose.Document {
   password: string;
   department: string;
   year: string;
-  role: "student" | "admin";
+  role: "student" | "faculty" | "admin";
   active: boolean;
   savedAnnouncements: mongoose.Types.ObjectId[];
+  readNotifications: mongoose.Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -20,9 +21,10 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true, select: false },
     department: { type: String, default: "Undeclared", trim: true, maxlength: 80 },
     year: { type: String, default: "First year" },
-    role: { type: String, enum: ["student", "admin"], default: "student" },
+    role: { type: String, enum: ["student", "faculty", "admin"], default: "student" },
     active: { type: Boolean, default: true },
-    savedAnnouncements: [{ type: mongoose.Schema.Types.ObjectId, ref: "Announcement" }]
+    savedAnnouncements: [{ type: mongoose.Schema.Types.ObjectId, ref: "Announcement" }],
+    readNotifications: [{ type: mongoose.Schema.Types.ObjectId, ref: "Notification" }]
   },
   { timestamps: true }
 );

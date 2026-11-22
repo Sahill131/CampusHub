@@ -23,15 +23,18 @@ router.post("/register", async (req, res, next) => {
   try {
     const { name, email, password, department, year } = req.body as RegistrationBody;
     if (typeof name !== "string" || !name.trim() || typeof email !== "string" || !email.trim() || typeof password !== "string" || !password) {
-      return res.status(400).json({ message: "Name, email, and password are required." });
+      res.status(400).json({ message: "Name, email, and password are required." });
+      return;
     }
     if (password.length < 8) {
-      return res.status(400).json({ message: "Password must be at least 8 characters." });
+      res.status(400).json({ message: "Password must be at least 8 characters." });
+      return;
     }
 
     const normalizedEmail = email.trim().toLowerCase();
     if (await User.exists({ email: normalizedEmail })) {
-      return res.status(409).json({ message: "An account with this email already exists." });
+      res.status(409).json({ message: "An account with this email already exists." });
+      return;
     }
 
     const user = await User.create({
@@ -45,7 +48,8 @@ router.post("/register", async (req, res, next) => {
     res.status(201).json({ token: createToken(user), user: publicUser(user) });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
-      return res.status(409).json({ message: "An account with this email already exists." });
+      res.status(409).json({ message: "An account with this email already exists." });
+      return;
     }
     next(error);
   }
@@ -55,12 +59,14 @@ router.post("/login", async (req, res, next) => {
   try {
     const { email, password } = req.body as LoginBody;
     if (typeof email !== "string" || !email || typeof password !== "string" || !password) {
-      return res.status(400).json({ message: "Email and password are required." });
+      res.status(400).json({ message: "Email and password are required." });
+      return;
     }
 
     const user = await User.findOne({ email: email.trim().toLowerCase() }).select("+password");
     if (!user || !user.active || !(await bcrypt.compare(password, user.password))) {
-      return res.status(401).json({ message: "Email or password is incorrect." });
+      res.status(401).json({ message: "Email or password is incorrect." });
+      return;
     }
     res.json({ token: createToken(user), user: publicUser(user) });
   } catch (error) {

@@ -1,7 +1,8 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import Announcement from "../models/Announcement.js";
-import { requireAdmin, requireAuth } from "../middleware/auth.js";
+import Notification from "../models/Notification.js";
+import { requireFaculty, requireAuth } from "../middleware/auth.js";
 
 interface AnnouncementBody {
   title?: string;
@@ -69,17 +70,25 @@ router.delete("/:id/saved", requireAuth, async (req, res, next) => {
   }
 });
 
-router.post("/", requireAuth, requireAdmin, async (req, res, next) => {
+router.post("/", requireAuth, requireFaculty, async (req, res, next) => {
   try {
     const { title, body, category } = req.body as AnnouncementBody;
     if (typeof title !== "string" || !title.trim() || typeof body !== "string" || !body.trim()) {
-      return res.status(400).json({ message: "Title and announcement details are required." });
+      res.status(400).json({ message: "Title and announcement details are required." });
+      return;
     }
     const announcement = await Announcement.create({
       title: title.trim(),
       body: body.trim(),
       category: category && ["Campus", "Academic", "Events"].includes(category) ? category : "Campus",
       author: req.user._id
+    });
+    await Notification.create({
+      title: announcement.title,
+      body: announcement.body,
+      kind: "announcement",
+      target: "/dashboard",
+      createdBy: req.user._id
     });
     await announcement.populate<{ author: { name: string } }>("author", "name");
     res.status(201).json({ announcement });
@@ -88,13 +97,22 @@ router.post("/", requireAuth, requireAdmin, async (req, res, next) => {
   }
 });
 
-router.delete("/:id", requireAuth, requireAdmin, async (req, res, next) => {
+router.delete("/:id", requireAuth, requireFaculty, async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: "Invalid announcement ID." });
+      res.status(400).json({ message: "Invalid announcement ID." });
+      return;
     }
-    const announcement = await Announcement.findByIdAndDelete(req.params.id);
-    if (!announcement) return res.status(404).json({ message: "Announcement not found." });
+    const announcement = await Announcement.findById(req.params.id);
+    if (!announcement) {
+      res.status(404).json({ message: "Announcement not found." });
+      return;
+    }
+    if (req.user.role !== "admin" && announcement.author.toString() !== req.user._id.toString()) {
+      res.status(403).json({ message: "You can only delete announcements you published." });
+      return;
+    }
+    await announcement.deleteOne();
     res.json({ message: "Announcement deleted." });
   } catch (error) {
     next(error);

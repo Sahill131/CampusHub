@@ -7,22 +7,28 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
   try {
     const authorization = req.headers.authorization || "";
     const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-    if (!token) return res.status(401).json({ message: "Please sign in to continue." });
+    if (!token) {
+      res.status(401).json({ message: "Please sign in to continue." });
+      return;
+    }
 
     const payload = jwt.verify(token, requireJwtSecret());
     if (typeof payload === "string" || !payload.sub) {
-      return res.status(401).json({ message: "Your session has expired. Please sign in again." });
+      res.status(401).json({ message: "Your session has expired. Please sign in again." });
+      return;
     }
     const user = await User.findById(payload.sub);
     if (!user || !user.active) {
-      return res.status(401).json({ message: "This account is unavailable. Please contact an administrator." });
+      res.status(401).json({ message: "This account is unavailable. Please contact an administrator." });
+      return;
     }
 
     req.user = user;
     next();
   } catch (error) {
     if (error instanceof jwt.JsonWebTokenError || error instanceof jwt.TokenExpiredError) {
-      return res.status(401).json({ message: "Your session has expired. Please sign in again." });
+      res.status(401).json({ message: "Your session has expired. Please sign in again." });
+      return;
     }
     next(error);
   }
@@ -30,7 +36,16 @@ export const requireAuth: RequestHandler = async (req, res, next) => {
 
 export const requireAdmin: RequestHandler = (req, res, next) => {
   if (req.user.role !== "admin") {
-    return res.status(403).json({ message: "Administrator access is required." });
+    res.status(403).json({ message: "Administrator access is required." });
+    return;
+  }
+  next();
+};
+
+export const requireFaculty: RequestHandler = (req, res, next) => {
+  if (req.user.role !== "faculty" && req.user.role !== "admin") {
+    res.status(403).json({ message: "Faculty access is required." });
+    return;
   }
   next();
 };
