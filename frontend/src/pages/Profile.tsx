@@ -45,8 +45,8 @@ export default function Profile() {
         <div className="profile-identity"><div><h2>{currentUser.name}</h2><p>{currentUser.email}</p></div><span className="role-pill">{currentUser.role === "admin" ? "Administrator" : currentUser.role === "faculty" ? "Faculty" : "Student"}</span></div>
         <form className="profile-form" onSubmit={submit}>
           <div className="form-section-label">PERSONAL DETAILS</div>
-          {message && <div className="notice notice-success"><Check size={16} />{message}</div>}
-          {error && <div className="notice notice-error">{error}</div>}
+          {message && <div className="notice notice-success" role="status"><Check size={16} />{message}</div>}
+          {error && <div className="notice notice-error" role="alert">{error}</div>}
           <div className="form-grid">
             <label className="field"><span>Full name</span><input value={form.name} onChange={update("name")} required maxLength={80} /></label>
             <label className="field"><span>Email address</span><input value={currentUser.email} disabled /></label>

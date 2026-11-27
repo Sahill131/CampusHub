@@ -207,7 +207,7 @@ export default function Dashboard() {
       <section className="welcome-row">
         <div>
           <div className="eyebrow"><span className="eyebrow-dot" /> YOUR CAMPUS, CONNECTED</div>
-          <h1>Good to see you, {user.name.split(" ")[0]} <span className="wave">✳</span></h1>
+          <h1>Good to see you, {user.name.split(" ")[0]} <span className="wave" aria-hidden="true"><Sparkles size={22} /></span></h1>
           <p>Here’s what’s happening around your campus today.</p>
         </div>
         <Link to="/profile" className="button button-outline">View profile <ArrowRight size={16} /></Link>
@@ -225,7 +225,7 @@ export default function Dashboard() {
           <div className="art-orbit"><span className="orbit-dot" /></div>
           <div className="art-card art-card-top"><span className="art-icon"><BookOpen size={17} /></span><span><b>Keep learning</b><small>Your next big idea</small></span><ArrowDownRight size={17} /></div>
           <div className="art-card art-card-bottom"><span className="art-check"><Check size={15} /></span><span><b>You’re all caught up</b><small>Campus updates await</small></span></div>
-          <span className="art-sparkle">✳</span>
+          <span className="art-sparkle"><Sparkles size={22} /></span>
         </div>
       </section>
 
@@ -265,7 +265,7 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {error && <div className="notice notice-error">{error}</div>}
+      {error && <div className="notice notice-error" role="alert">{error}</div>}
       {shareMessage && <div className="announcement-status" role="status">{shareMessage}</div>}
       <section className="announcement-tools" aria-label="Filter announcements">
         <label className="search-field announcement-search">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  BookOpen, CalendarDays, ChevronDown, LayoutDashboard, LogOut, Menu, ShieldCheck, Sparkles, Users, X
+  BookOpen, CalendarDays, LayoutDashboard, LogOut, Menu, ShieldCheck, Sparkles, Users, X
 } from "lucide-react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAuthenticatedUser } from "./auth";
@@ -30,14 +30,14 @@ function Sidebar() {
 
   return (
     <>
-      <button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Toggle menu">
+      <button className="mobile-menu" onClick={() => setOpen(!open)} aria-label="Toggle navigation menu" aria-expanded={open}>
         {open ? <X size={20} /> : <Menu size={20} />}
       </button>
-      {open && <button className="mobile-scrim" onClick={() => setOpen(false)} aria-label="Close menu" />}
+      {open && <button className="mobile-scrim" onClick={() => setOpen(false)} aria-label="Close navigation menu" />}
       <aside className={`sidebar${open ? " sidebar-open" : ""}`}>
         <Brand />
         <div className="side-label">MENU</div>
-        <nav className="side-nav">
+        <nav className="side-nav" aria-label="Primary">
           <NavLink to="/dashboard" className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}>
             <LayoutDashboard size={18} /> <span>Overview</span>
           </NavLink>
@@ -89,7 +89,11 @@ function Topbar() {
       <div className="topbar-right">
         <span className="today-label"><CalendarDays size={15} /> {new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span>
         <span className="topbar-divider" />
-        <div className="top-user"><Avatar name={user.name} small /><span>{user.name.split(" ")[0]}</span><ChevronDown size={14} /></div>
+        <div className="top-user">
+          <Avatar name={user.name} small />
+          <span>{user.name.split(" ")[0]}</span>
+          <span className="top-user-role">{user.role === "admin" ? "Admin" : user.role === "faculty" ? "Faculty" : "Student"}</span>
+        </div>
       </div>
     </header>
   );
@@ -99,8 +103,9 @@ export default function Workspace() {
   const { user } = useAuthenticatedUser();
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link visually-hidden">Skip to main content</a>
       <Sidebar />
-      <main className="main-area">
+      <main id="main-content" className="main-area" tabIndex={-1}>
         <Topbar />
         <div className="page-wrap">
           <Routes>

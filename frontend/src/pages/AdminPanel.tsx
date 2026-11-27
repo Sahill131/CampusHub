@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowDownRight, ArrowRight, Bell, BookOpen, CalendarDays, ClipboardCheck, FileText, GraduationCap, Plus, Search, Trash2, Users, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, ArrowUpRight, Bell, BookOpen, CalendarDays, ClipboardCheck, FileText, GraduationCap, Plus, Search, Trash2, Users, X } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 import { errorMessage, request } from "../api";
 import { Avatar } from "../components";
@@ -14,7 +14,48 @@ interface UsersData {
 }
 
 function StatCard({ label, value, icon, note }: { label: string; value: number | string; icon: ReactNode; note: string }) {
-  return <article className="stat-card"><div className="stat-icon">{icon}</div><span className="stat-label">{label}</span><div className="stat-value">{value}<span className="stat-indicator"><ArrowDownRight size={15} /></span></div><span className="stat-note">{note}</span></article>;
+  return <article className="stat-card"><div className="stat-icon">{icon}</div><span className="stat-label">{label}</span><div className="stat-value">{value}<span className="stat-indicator" aria-hidden="true"><ArrowUpRight size={14} /></span></div><span className="stat-note">{note}</span></article>;
+}
+
+function ModalDialog({
+  open,
+  onClose,
+  labelledBy,
+  children
+}: {
+  open: boolean;
+  onClose: () => void;
+  labelledBy: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      className="modal-dialog"
+      aria-labelledby={labelledBy}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === ref.current) onClose();
+      }}
+    >
+      {open ? children : null}
+    </dialog>
+  );
 }
 
 export default function AdminPanel() {
@@ -118,7 +159,7 @@ export default function AdminPanel() {
         <div><div className="section-kicker">CAMPUSHUB CONTROL ROOM</div><h1>Admin panel</h1><p>Manage your campus community and keep everyone in the loop.</p></div>
         <div className="admin-actions"><button className="button button-outline" onClick={() => setFacultyModal(true)}><Plus size={17} /> Add faculty</button><button className="button button-primary" onClick={() => setModal(true)}><Plus size={17} /> New announcement</button></div>
       </div>
-      {error && <div className="notice notice-error">{error}</div>}
+      {error && <div className="notice notice-error" role="alert">{error}</div>}
       <div className="stats-grid">
         <StatCard label="Total students" value={summary?.totalStudents ?? "—"} icon={<Users size={19} />} note="Registered campus members" />
         <StatCard label="Active students" value={summary?.activeStudents ?? "—"} icon={<GraduationCap size={19} />} note="Accounts with access" />
@@ -133,8 +174,8 @@ export default function AdminPanel() {
       <div className="admin-columns">
         <section className="panel-card students-panel">
           <div className="panel-heading"><div><div className="section-kicker">THE COMMUNITY</div><h2>Students and faculty</h2></div><span className="count-pill">{users.length}</span></div>
-          <label className="search-field"><Search size={16} /><input placeholder="Search campus members…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-          {users.length ? <div className="table-scroll"><table><thead><tr><th>MEMBER</th><th>ROLE</th><th>DEPARTMENT</th><th>STATUS</th><th></th></tr></thead><tbody>
+          <label className="search-field"><Search size={16} /><input placeholder="Search campus members…" aria-label="Search campus members" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+          {users.length ? <div className="table-scroll"><table><caption className="visually-hidden">Campus members</caption><thead><tr><th scope="col">MEMBER</th><th scope="col">ROLE</th><th scope="col">DEPARTMENT</th><th scope="col">STATUS</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
             {users.map((student) => <tr key={student.id}><td><div className="table-user"><Avatar name={student.name} small /><span><b>{student.name}</b><small>{student.email}</small></span></div></td><td>{student.role === "faculty" ? "Faculty" : "Student"}</td><td>{student.department}</td><td><span className={`status-tag ${student.active ? "status-active" : "status-inactive"}`}>{student.active ? "Active" : "Suspended"}</span></td><td><button className={`text-action${student.active ? " action-danger" : ""}`} onClick={() => toggleMember(student)}>{student.active ? "Suspend" : "Restore"}</button></td></tr>)}
           </tbody></table></div> : <div className="table-empty">{search ? "No members match your search." : "No student or faculty accounts yet."}</div>}
         </section>
@@ -147,8 +188,12 @@ export default function AdminPanel() {
           {summary && summary.departments.length > 0 && <div className="department-summary"><div className="form-section-label">TOP DEPARTMENTS</div>{summary.departments.slice(0, 4).map((dept) => <div className="department-row" key={dept.name}><span>{dept.name}</span><span>{dept.count}</span></div>)}</div>}
         </section>
       </div>
-      {modal && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(false); }}><form className="modal-card" onSubmit={publish}><div className="modal-top"><div><div className="section-kicker">SPEAK TO YOUR CAMPUS</div><h2>New announcement</h2></div><button type="button" className="icon-btn" onClick={() => setModal(false)} aria-label="Close"><X size={20} /></button></div><label className="field"><span>Title</span><input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} maxLength={120} required autoFocus placeholder="Give your update a clear title" /></label><label className="field"><span>Category</span><select value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value as AnnouncementDraft["category"] })}><option>Campus</option><option>Academic</option><option>Events</option></select></label><label className="field"><span>Details</span><textarea value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} maxLength={2000} required rows={5} placeholder="What should everyone know?" /></label><div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setModal(false)}>Cancel</button><button className="button button-primary" disabled={saving}>{saving ? "Publishing…" : "Publish update"} <ArrowRight size={16} /></button></div></form></div>}
-      {facultyModal && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setFacultyModal(false); }}><form className="modal-card" onSubmit={createFaculty}><div className="modal-top"><div><div className="section-kicker">STAFF ACCESS</div><h2>Create faculty account</h2></div><button type="button" className="icon-btn" onClick={() => setFacultyModal(false)} aria-label="Close"><X size={20} /></button></div><p className="faculty-provision-note">Share the initial password with the faculty member securely. Public registration cannot create staff accounts.</p><label className="field"><span>Full name</span><input value={facultyDraft.name} onChange={(event) => setFacultyDraft({ ...facultyDraft, name: event.target.value })} maxLength={80} required /></label><label className="field"><span>College email</span><input type="email" value={facultyDraft.email} onChange={(event) => setFacultyDraft({ ...facultyDraft, email: event.target.value })} required /></label><label className="field"><span>Department / course</span><input value={facultyDraft.department} onChange={(event) => setFacultyDraft({ ...facultyDraft, department: event.target.value })} maxLength={80} required /></label><label className="field"><span>Initial password</span><input type="password" value={facultyDraft.password} onChange={(event) => setFacultyDraft({ ...facultyDraft, password: event.target.value })} minLength={8} required /></label><div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setFacultyModal(false)}>Cancel</button><button className="button button-primary" disabled={saving}>{saving ? "Creating…" : "Create account"} <ArrowRight size={16} /></button></div></form></div>}
+      <ModalDialog open={modal} onClose={() => setModal(false)} labelledBy="announcement-modal-title">
+        <form className="modal-card" onSubmit={publish}><div className="modal-top"><div><div className="section-kicker">SPEAK TO YOUR CAMPUS</div><h2 id="announcement-modal-title">New announcement</h2></div><button type="button" className="icon-btn" onClick={() => setModal(false)} aria-label="Close"><X size={20} /></button></div><label className="field"><span>Title</span><input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} maxLength={120} required autoFocus placeholder="Give your update a clear title" /></label><label className="field"><span>Category</span><select value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value as AnnouncementDraft["category"] })}><option>Campus</option><option>Academic</option><option>Events</option></select></label><label className="field"><span>Details</span><textarea value={draft.body} onChange={(event) => setDraft({ ...draft, body: event.target.value })} maxLength={2000} required rows={5} placeholder="What should everyone know?" /></label><div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setModal(false)}>Cancel</button><button className="button button-primary" disabled={saving}>{saving ? "Publishing…" : "Publish update"} <ArrowRight size={16} /></button></div></form>
+      </ModalDialog>
+      <ModalDialog open={facultyModal} onClose={() => setFacultyModal(false)} labelledBy="faculty-modal-title">
+        <form className="modal-card" onSubmit={createFaculty}><div className="modal-top"><div><div className="section-kicker">STAFF ACCESS</div><h2 id="faculty-modal-title">Create faculty account</h2></div><button type="button" className="icon-btn" onClick={() => setFacultyModal(false)} aria-label="Close"><X size={20} /></button></div><p className="faculty-provision-note">Share the initial password with the faculty member securely. Public registration cannot create staff accounts.</p><label className="field"><span>Full name</span><input value={facultyDraft.name} onChange={(event) => setFacultyDraft({ ...facultyDraft, name: event.target.value })} maxLength={80} required /></label><label className="field"><span>College email</span><input type="email" value={facultyDraft.email} onChange={(event) => setFacultyDraft({ ...facultyDraft, email: event.target.value })} required /></label><label className="field"><span>Department / course</span><input value={facultyDraft.department} onChange={(event) => setFacultyDraft({ ...facultyDraft, department: event.target.value })} maxLength={80} required /></label><label className="field"><span>Initial password</span><input type="password" value={facultyDraft.password} onChange={(event) => setFacultyDraft({ ...facultyDraft, password: event.target.value })} minLength={8} required /></label><div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setFacultyModal(false)}>Cancel</button><button className="button button-primary" disabled={saving}>{saving ? "Creating…" : "Create account"} <ArrowRight size={16} /></button></div></form>
+      </ModalDialog>
     </div>
   );
 }
