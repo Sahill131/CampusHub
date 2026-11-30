@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, Bell, BookOpen, CalendarDays, Check, ClipboardCheck, FileText, Plus, Search, Trash2 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { errorMessage, request } from "../api";
 import { useAuthenticatedUser } from "../auth";
+import { EASE_EDITORIAL, gsap, revealCardBatch, revealClipElements, useEditorialMotion } from "../motion";
 import type {
   AssignmentItem,
   AssignmentSubmission,
@@ -33,6 +34,7 @@ function createdByMe(item: { createdBy?: { _id?: string } | null }, id: string):
 
 export default function CampusPage() {
   const { user } = useAuthenticatedUser();
+  const pageRef = useRef<HTMLDivElement>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab");
   const tab: CampusTab = tabs.some((item) => item.id === requestedTab) ? requestedTab as CampusTab : "events";
@@ -195,8 +197,30 @@ export default function CampusPage() {
 
   const unreadCount = notifications.filter((item) => !item.read).length;
 
+  useEditorialMotion(() => {
+    revealClipElements(".page-title h1");
+    gsap.from(".page-title p, .campus-tab", {
+      y: 14,
+      opacity: 0,
+      duration: 0.5,
+      stagger: 0.04,
+      ease: EASE_EDITORIAL,
+      clearProps: "transform,opacity"
+    });
+  }, pageRef);
+
+  useEditorialMotion(
+    () => {
+      if (loading) return;
+      const items = Array.from(pageRef.current?.querySelectorAll(".feature-card, .feature-row, .notification-card") ?? []);
+      revealCardBatch(items, { stagger: 0.05 });
+    },
+    pageRef,
+    [loading, tab, search]
+  );
+
   return (
-    <div className="campus-page">
+    <div ref={pageRef} className="campus-page">
       <div className="page-title">
         <div className="section-kicker">CAMPUS LIFE</div>
         <h1>Campus hub</h1>

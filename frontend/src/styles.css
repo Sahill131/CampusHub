@@ -1524,6 +1524,47 @@
     background: var(--bg-surface);
     color: var(--ink-primary);
     box-shadow: var(--shadow-lg);
+    @media (prefers-reduced-motion: no-preference) {
+      transition: opacity 220ms ease-out, transform 260ms cubic-bezier(0.16, 1, 0.3, 1), display 220ms, overlay 220ms;
+      transition-behavior: allow-discrete;
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+      &[open] {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        @starting-style {
+          opacity: 0;
+          transform: translateY(10px) scale(0.98);
+        }
+      }
+    }
+  }
+
+  .scroll-progress {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent-600), var(--accent-800));
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    z-index: 60;
+    pointer-events: none;
+    @supports (animation-timeline: scroll()) {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: scroll-progress-grow linear both;
+        animation-timeline: scroll(root);
+      }
+    }
+  }
+
+  @keyframes scroll-progress-grow {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
   }
 
   dialog.modal-dialog::backdrop {

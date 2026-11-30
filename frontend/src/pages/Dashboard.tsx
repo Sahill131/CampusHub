@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -15,6 +15,16 @@ import {
 import { Link } from "react-router-dom";
 import { errorMessage, request } from "../api";
 import { useAuthenticatedUser } from "../auth";
+import {
+  animateNumericCounters,
+  bindMagneticHover,
+  bindPointerParallax,
+  EASE_EDITORIAL,
+  gsap,
+  revealCardBatch,
+  revealClipElements,
+  useEditorialMotion
+} from "../motion";
 import type { Announcement, AnnouncementFeed, AssignmentItem, AttendanceItem, CampusNotification, EventItem, ResourceItem } from "../types";
 import "./Dashboard.css";
 
@@ -75,6 +85,8 @@ function AnnouncementCard({
 
 export default function Dashboard() {
   const { user } = useAuthenticatedUser();
+  const pageRef = useRef<HTMLDivElement>(null);
+  const bannerRef = useRef<HTMLElement>(null);
   const readStorageKey = `campushub-read-announcements:${user.id}`;
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [savedAnnouncements, setSavedAnnouncements] = useState<Announcement[]>([]);
@@ -202,8 +214,86 @@ export default function Dashboard() {
     return sort === "newest" ? -difference : difference;
   });
 
+  useEditorialMotion(
+    ({ isFinePointer }) => {
+      const tl = gsap.timeline();
+      tl.from(".welcome-row .eyebrow", {
+        y: 10,
+        opacity: 0,
+        duration: 0.45,
+        ease: EASE_EDITORIAL,
+        clearProps: "transform,opacity"
+      })
+        .add(revealClipElements(".welcome-row h1, .banner-copy h2", { stagger: 0.08 }), "-=0.25")
+        .from(
+          ".welcome-row p, .welcome-row .button, .welcome-banner, .banner-tag, .banner-copy > p, .banner-link",
+          {
+            y: 18,
+            opacity: 0,
+            duration: 0.6,
+            stagger: 0.045,
+            ease: EASE_EDITORIAL,
+            clearProps: "transform,opacity"
+          },
+          "-=0.65"
+        )
+        .from(
+          ".art-ring, .art-orbit, .art-card, .art-sparkle",
+          {
+            scale: 0.88,
+            y: 22,
+            opacity: 0,
+            duration: 0.75,
+            stagger: 0.07,
+            ease: "back.out(1.4)",
+            clearProps: "transform,opacity"
+          },
+          "-=0.55"
+        );
+
+      const overviewLinks = Array.from(pageRef.current?.querySelectorAll(".student-campus-overview > a") ?? []);
+      if (overviewLinks.length) revealCardBatch(overviewLinks, { stagger: 0.05 });
+
+      const cleanups: Array<() => void> = [];
+      if (isFinePointer && bannerRef.current) {
+        cleanups.push(
+          bindPointerParallax(bannerRef.current, [
+            { target: ".art-card-top", xRange: 18, yRange: 12, rotateRange: 2.5 },
+            { target: ".art-card-bottom", xRange: -16, yRange: -12, rotateRange: -2.5 },
+            { target: ".art-ring, .art-orbit", xRange: 10, yRange: 8 },
+            { target: ".art-sparkle", xRange: -22, yRange: -16, rotateRange: 15 }
+          ])
+        );
+        const magneticTargets = Array.from(pageRef.current?.querySelectorAll<HTMLElement>(".welcome-row .button, .banner-link") ?? []);
+        cleanups.push(bindMagneticHover(magneticTargets, 4));
+      }
+      return () => cleanups.forEach((fn) => fn());
+    },
+    pageRef
+  );
+
+  useEditorialMotion(
+    () => {
+      if (loading) return;
+      const counters = Array.from(pageRef.current?.querySelectorAll(".pulse-copy strong") ?? []);
+      animateNumericCounters(counters);
+    },
+    pageRef,
+    [loading]
+  );
+
+  useEditorialMotion(
+    () => {
+      if (loading) return;
+      const cards = Array.from(pageRef.current?.querySelectorAll(".announcement-card") ?? []);
+      revealCardBatch(cards, { stagger: 0.055 });
+    },
+    pageRef,
+    [loading, filter, sort, search, visibleAnnouncements.length]
+  );
+
   return (
-    <div className="dashboard-page">
+    <div ref={pageRef} className="dashboard-page">
       <section className="welcome-row">
         <div>
           <div className="eyebrow"><span className="eyebrow-dot" /> YOUR CAMPUS, CONNECTED</div>
@@ -213,7 +303,7 @@ export default function Dashboard() {
         <Link to="/profile" className="button button-outline">View profile <ArrowRight size={16} /></Link>
       </section>
 
-      <section className="welcome-banner">
+      <section ref={bannerRef} className="welcome-banner">
         <div className="banner-copy">
           <span className="banner-tag"><Sparkles size={13} /> YOUR STUDENT SPACE</span>
           <h2>A little more connected.<br /><span>A lot more campus.</span></h2>

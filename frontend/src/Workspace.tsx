@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BookOpen, CalendarDays, LayoutDashboard, LogOut, Menu, ShieldCheck, Sparkles, Users, X
 } from "lucide-react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAuthenticatedUser } from "./auth";
 import { Avatar, Brand } from "./components";
+import { EASE_EDITORIAL, gsap, useEditorialMotion } from "./motion";
 import AdminPanel from "./pages/AdminPanel";
 import Dashboard from "./pages/Dashboard";
 import CampusPage from "./pages/CampusPage";
@@ -101,8 +102,44 @@ function Topbar() {
 
 export default function Workspace() {
   const { user } = useAuthenticatedUser();
+  const location = useLocation();
+  const shellRef = useRef<HTMLDivElement>(null);
+
+  useEditorialMotion(() => {
+    gsap.from(".sidebar .brand, .sidebar .side-label, .sidebar .nav-link, .sidebar-bottom", {
+      x: -14,
+      opacity: 0,
+      duration: 0.55,
+      stagger: 0.045,
+      ease: EASE_EDITORIAL,
+      clearProps: "transform,opacity"
+    });
+    gsap.from(".topbar", {
+      y: -12,
+      opacity: 0,
+      duration: 0.5,
+      ease: EASE_EDITORIAL,
+      clearProps: "transform,opacity"
+    });
+  }, shellRef);
+
+  useEditorialMotion(
+    () => {
+      gsap.from(".page-wrap", {
+        y: 12,
+        opacity: 0,
+        duration: 0.45,
+        ease: "power3.out",
+        clearProps: "transform,opacity"
+      });
+    },
+    shellRef,
+    [location.pathname]
+  );
+
   return (
-    <div className="app-shell">
+    <div ref={shellRef} className="app-shell">
+      <div className="scroll-progress" aria-hidden="true" />
       <a href="#main-content" className="skip-link visually-hidden">Skip to main content</a>
       <Sidebar />
       <main id="main-content" className="main-area" tabIndex={-1}>

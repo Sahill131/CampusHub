@@ -1,15 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Bell, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import type { ChangeEvent, FormEvent } from "react";
 import { errorMessage } from "../api";
 import { useAuth } from "../auth";
 import { Brand } from "../components";
+import { bindMagneticHover, bindPointerParallax, EASE_EDITORIAL, gsap, revealClipElements, useEditorialMotion } from "../motion";
 import type { RegistrationForm } from "../types";
 
 export default function AuthPage({ register = false }: { register?: boolean }) {
   const { signIn, user, loading } = useAuth();
   const navigate = useNavigate();
+  const pageRef = useRef<HTMLDivElement>(null);
+  const showcaseRef = useRef<HTMLElement>(null);
   const [form, setForm] = useState<RegistrationForm>({ name: "", email: "", password: "", department: "", year: "First year" });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -17,6 +20,65 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
   useEffect(() => {
     if (!loading && user) navigate("/dashboard", { replace: true });
   }, [loading, user, navigate]);
+
+  useEditorialMotion(
+    ({ isFinePointer }) => {
+      if (loading) return;
+      const tl = gsap.timeline();
+      tl.from(".auth-showcase .brand, .light-eyebrow", {
+        y: 14,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.08,
+        ease: EASE_EDITORIAL,
+        clearProps: "transform,opacity"
+      })
+        .add(revealClipElements(".showcase-content h1", { duration: 0.9 }), "-=0.35")
+        .from(
+          ".showcase-content > p, .showcase-mini, .showcase-footer",
+          {
+            y: 18,
+            opacity: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: EASE_EDITORIAL,
+            clearProps: "transform,opacity"
+          },
+          "-=0.55"
+        );
+
+      const cleanups: Array<() => void> = [];
+      if (isFinePointer && showcaseRef.current) {
+        cleanups.push(
+          bindPointerParallax(showcaseRef.current, [
+            { target: ".showcase-mini", xRange: 14, yRange: 10, rotateRange: 1.2 },
+            { target: ".showcase-deco", xRange: -22, yRange: -16, rotateRange: 12 }
+          ])
+        );
+        const buttons = Array.from(pageRef.current?.querySelectorAll<HTMLElement>(".auth-submit") ?? []);
+        cleanups.push(bindMagneticHover(buttons, 5));
+      }
+      return () => cleanups.forEach((fn) => fn());
+    },
+    pageRef,
+    [loading]
+  );
+
+  useEditorialMotion(
+    () => {
+      if (loading) return;
+      gsap.from(".auth-kicker, .auth-form-wrap h2, .auth-subtitle, .auth-form .field, .auth-submit, .auth-security", {
+        y: 16,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.055,
+        ease: EASE_EDITORIAL,
+        clearProps: "transform,opacity"
+      });
+    },
+    pageRef,
+    [register, loading]
+  );
 
   const update = (key: keyof RegistrationForm) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [key]: event.target.value });
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -36,8 +98,8 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
   if (loading) return <div className="screen-loading"><span className="spinner" /> Loading CampusHub…</div>;
 
   return (
-    <div className="auth-page">
-      <section className="auth-showcase">
+    <div ref={pageRef} className="auth-page">
+      <section ref={showcaseRef} className="auth-showcase">
         <Brand />
         <div className="showcase-content">
           <div className="eyebrow light-eyebrow"><span className="eyebrow-dot" /> A BETTER CAMPUS CONNECTION</div>

@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight, Bell, BookOpen, CalendarDays, ClipboardCheck,
 import type { FormEvent, ReactNode } from "react";
 import { errorMessage, request } from "../api";
 import { Avatar } from "../components";
+import { animateNumericCounters, bindMagneticHover, EASE_EDITORIAL, gsap, revealCardBatch, revealClipElements, useEditorialMotion } from "../motion";
 import type { AdminSummary, Announcement, AnnouncementDraft, User } from "../types";
 
 interface DashboardData {
@@ -14,7 +15,7 @@ interface UsersData {
 }
 
 function StatCard({ label, value, icon, note }: { label: string; value: number | string; icon: ReactNode; note: string }) {
-  return <article className="stat-card"><div className="stat-icon">{icon}</div><span className="stat-label">{label}</span><div className="stat-value">{value}<span className="stat-indicator" aria-hidden="true"><ArrowUpRight size={14} /></span></div><span className="stat-note">{note}</span></article>;
+  return <article className="stat-card"><div className="stat-icon">{icon}</div><span className="stat-label">{label}</span><div className="stat-value"><span className="stat-number">{value}</span><span className="stat-indicator" aria-hidden="true"><ArrowUpRight size={14} /></span></div><span className="stat-note">{note}</span></article>;
 }
 
 function ModalDialog({
@@ -59,6 +60,7 @@ function ModalDialog({
 }
 
 export default function AdminPanel() {
+  const pageRef = useRef<HTMLDivElement>(null);
   const [summary, setSummary] = useState<AdminSummary | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -151,10 +153,38 @@ export default function AdminPanel() {
     }
   };
 
+  useEditorialMotion(
+    ({ isFinePointer }) => {
+      if (loading) return;
+      revealClipElements(".admin-heading h1");
+      gsap.from(".admin-heading p, .admin-actions .button", {
+        y: 14,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.06,
+        ease: EASE_EDITORIAL,
+        clearProps: "transform,opacity"
+      });
+      const statCards = Array.from(pageRef.current?.querySelectorAll(".stat-card") ?? []);
+      revealCardBatch(statCards, { stagger: 0.045 });
+      const counters = Array.from(pageRef.current?.querySelectorAll(".stat-number") ?? []);
+      animateNumericCounters(counters);
+      const panels = Array.from(pageRef.current?.querySelectorAll(".panel-card") ?? []);
+      revealCardBatch(panels, { stagger: 0.08 });
+
+      if (isFinePointer) {
+        const primaryBtns = Array.from(pageRef.current?.querySelectorAll<HTMLElement>(".admin-actions .button-primary") ?? []);
+        return bindMagneticHover(primaryBtns, 4);
+      }
+    },
+    pageRef,
+    [loading]
+  );
+
   if (loading) return <div className="loading-inline"><span className="spinner" /> Loading admin workspace…</div>;
 
   return (
-    <div className="admin-page">
+    <div ref={pageRef} className="admin-page">
       <div className="admin-heading">
         <div><div className="section-kicker">CAMPUSHUB CONTROL ROOM</div><h1>Admin panel</h1><p>Manage your campus community and keep everyone in the loop.</p></div>
         <div className="admin-actions"><button className="button button-outline" onClick={() => setFacultyModal(true)}><Plus size={17} /> Add faculty</button><button className="button button-primary" onClick={() => setModal(true)}><Plus size={17} /> New announcement</button></div>
